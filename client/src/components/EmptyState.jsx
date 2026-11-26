@@ -1,4 +1,3 @@
-import React from "react";
 import { STARTER_PROMPTS } from "../constants/models.js";
 import { ChatLogo } from "./ChatLogo.jsx";
 import { Composer } from "./Composer.jsx";

@@ -13,6 +13,101 @@ const STORAGE_INSTRUCTIONS_KEY = "chatgpt-clone-instructions";
 const STORAGE_MODEL_KEY = "chatgpt-clone-model";
 const API = "http://localhost:3000/api";
 
+function formatAgentPayload(payload) {
+  let normalized = payload;
+
+  if (
+    normalized &&
+    typeof normalized === "object" &&
+    "data" in normalized &&
+    !("response" in normalized)
+  ) {
+    normalized = normalized.data;
+  }
+
+  if (typeof normalized === "string") {
+    const cleaned = normalized
+      .replace(/^Returning structured response:\s*/i, "")
+      .trim();
+    try {
+      normalized = JSON.parse(cleaned);
+    } catch {
+      return { text: cleaned, blocks: [{ type: "text", text: cleaned }] };
+    }
+  }
+
+  if (normalized && Array.isArray(normalized.response)) {
+    const sections = [];
+    const blocks = [];
+
+    for (const rawBlock of normalized.response) {
+      if (!rawBlock) continue;
+
+      if (rawBlock.type === "text") {
+        const txt = (rawBlock.text ?? rawBlock.content ?? "").trim();
+        if (txt) {
+          sections.push(txt);
+          blocks.push({ type: "text", text: txt });
+        }
+      } else if (rawBlock.type === "skills") {
+        const skills = Array.isArray(rawBlock.skills)
+          ? rawBlock.skills
+          : Array.isArray(rawBlock.content)
+            ? rawBlock.content
+            : [];
+        if (skills.length > 0) {
+          sections.push(
+            `### Key Skills\n\n${skills.map((s) => `- ${s}`).join("\n")}`,
+          );
+          blocks.push({ type: "skills", skills });
+        }
+      } else if (rawBlock.type === "marketInsights") {
+        const insights = Array.isArray(rawBlock.marketInsights)
+          ? rawBlock.marketInsights
+          : Array.isArray(rawBlock.content)
+            ? rawBlock.content
+            : [];
+        if (insights.length > 0) {
+          const items = insights
+            .map((item) => `- **${item.title}**: ${item.summary}`)
+            .join("\n");
+          sections.push(`### Market Insights\n\n${items}`);
+          blocks.push({ type: "marketInsights", marketInsights: insights });
+        }
+      } else if (rawBlock.type === "jobs") {
+        const jobs = Array.isArray(rawBlock.jobs)
+          ? rawBlock.jobs
+          : Array.isArray(rawBlock.content)
+            ? rawBlock.content
+            : [];
+        if (jobs.length > 0) {
+          const items = jobs
+            .map(
+              (job, idx) =>
+                `${idx + 1}. **${job.role}** — *${job.company}*${job.location ? ` (${job.location})` : ""}\n   [Apply here](${job.applyLink})`,
+            )
+            .join("\n\n");
+          sections.push(`### Job Opportunities\n\n${items}`);
+          blocks.push({ type: "jobs", jobs });
+        }
+      }
+    }
+
+    if (blocks.length > 0) {
+      return { text: sections.join("\n\n"), blocks };
+    }
+  }
+
+  const fallbackText =
+    typeof normalized === "string"
+      ? normalized
+      : JSON.stringify(normalized, null, 2);
+  return {
+    text: fallbackText,
+    blocks: [{ type: "text", text: fallbackText }],
+  };
+}
+
 function createId() {
   if (
     typeof crypto !== "undefined" &&
@@ -65,7 +160,23 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CONVS_KEY, JSON.stringify(conversations));
+      const compactConversations = conversations.map((conv) => ({
+        ...conv,
+        messages: conv.messages.map((m) =>
+          m.attachments
+            ? {
+                ...m,
+                attachments: m.attachments.map((att) =>
+                  att.kind === "pdf" ? { ...att, data: "" } : att,
+                ),
+              }
+            : m,
+        ),
+      }));
+      localStorage.setItem(
+        STORAGE_CONVS_KEY,
+        JSON.stringify(compactConversations),
+      );
     } catch {
       // Ignore quota errors
     }
@@ -92,9 +203,11 @@ export default function App() {
     [conversations, activeId],
   );
 
-  const currentMessages = isTemporaryChat
-    ? tempMessages
-    : (activeConversation?.messages ?? []);
+  const currentMessages = useMemo(
+    () =>
+      isTemporaryChat ? tempMessages : (activeConversation?.messages ?? []),
+    [isTemporaryChat, tempMessages, activeConversation],
+  );
 
   const handleStopStreaming = useCallback(() => {
     abortControllerRef.current?.abort();
@@ -150,7 +263,7 @@ export default function App() {
 
   const fetchTitleForConversation = useCallback(async (convId, promptText) => {
     try {
-      const res = await fetch(`${API}/api/chat`, {
+      const res = await fetch(`${API}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: promptText }),
@@ -203,7 +316,7 @@ export default function App() {
           }),
         });
 
-        if (!response.ok || !response.body) {
+        if (!response.ok) {
           let errText = `Server returned status ${response.status}`;
           try {
             const errJson = await response.json();
@@ -214,84 +327,20 @@ export default function App() {
           throw new Error(errText);
         }
 
-        console.log(response);
-        return;
+        const rawPayload = await response.json();
+        const formattedReply = formatAgentPayload(rawPayload);
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        const { done, value } = await reader.read();
-
-        buffer += decoder.decode(value, { stream: true });
-
-        console.log(buffer);
-
-        const parsed = JSON.parse(buffer);
-        const texts = parsed.split(" ");
-
-        let idx = 0;
-        const insertTextInterval = setInterval(() => {
-          const txt = texts[idx];
-          updateMessages(targetConvId, temporary, (msgs) =>
-            msgs.map((m) =>
-              m.id === assistantMessageId
-                ? { ...m, content: m.content + " " + txt }
-                : m,
-            ),
-          );
-
-          idx += 1;
-
-          if (idx == texts.length) {
-            return clearInterval(insertTextInterval);
-          }
-        }, 20);
-
-        // while (true) {
-        //   const { done, value } = await reader.read();
-        //   if (done) break;
-
-        //   buffer += decoder.decode(value, { stream: true });
-        //   const events = buffer.split("\n\n");
-
-        //   buffer = events.pop() ?? "";
-
-        //   console.log(buffer);
-
-        //   for (const event of events) {
-        //     const lines = event.split("\n");
-        //     for (const line of lines) {
-        //       if (!line.startsWith("data: ")) continue;
-        //       const payload = line.slice(6).trim();
-        //       if (payload === "[DONE]") {
-        //         continue;
-        //       }
-        //       try {
-        //         const parsed = JSON.parse(payload);
-        //         if (parsed.error) {
-        //           throw new Error(parsed.error);
-        //         }
-        //         if (parsed.text) {
-        //           updateMessages(targetConvId, temporary, (msgs) =>
-        //             msgs.map((m) =>
-        //               m.id === assistantMessageId
-        //                 ? { ...m, content: m.content + parsed.text }
-        //                 : m,
-        //             ),
-        //           );
-        //         }
-        //       } catch (parseErr) {
-        //         if (
-        //           parseErr instanceof Error &&
-        //           parseErr.message !== "Unexpected end of JSON input"
-        //         ) {
-        //           throw parseErr;
-        //         }
-        //       }
-        //     }
-        //   }
-        // }
+        updateMessages(targetConvId, temporary, (msgs) =>
+          msgs.map((m) =>
+            m.id === assistantMessageId
+              ? {
+                  ...m,
+                  content: formattedReply.text,
+                  blocks: formattedReply.blocks,
+                }
+              : m,
+          ),
+        );
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
@@ -352,8 +401,8 @@ export default function App() {
       }
 
       let targetConvId = activeId;
-      let nextHistory = [];
-      let isFirstTurn = false;
+      let nextHistory;
+      let isFirstTurn;
 
       if (!targetConvId || !activeConversation) {
         isFirstTurn = true;
@@ -571,32 +620,6 @@ export default function App() {
     setActiveId(null);
   }, [handleStopStreaming, isStreaming]);
 
-  const handelTest = async () => {
-    const response = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        role: "user",
-        prompt: "AI job ?",
-      }),
-    });
-
-    const result = await response.json();
-    const jsonString = result.replace("Returning structured response: ", "");
-
-    const data = JSON.parse(jsonString);
-
-    console.log(data["response"]);
-
-    // updateMessages(targetConvId, temporary, (msgs) =>
-    //   msgs.map((m) =>
-    //     m.id === assistantMessageId
-    //       ? { ...m, content: data["response"] }
-    //       : m,
-    //   ),
-    // );
-  };
-
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-white dark:bg-[#212121] text-[#0d0d0d] dark:text-[#ececec]">
       <Sidebar
@@ -658,7 +681,7 @@ export default function App() {
             />
 
             <div className="shrink-0 px-4 pb-3 pt-1 bg-white dark:bg-[#212121]">
-              {/* <Composer
+              <Composer
                 value={inputValue}
                 onChange={setInputValue}
                 onSend={(atts) => void sendMessage(inputValue, atts)}
@@ -666,9 +689,7 @@ export default function App() {
                 isStreaming={isStreaming}
                 reasonMode={reasonMode}
                 onToggleReasonMode={() => setReasonMode((prev) => !prev)}
-              /> */}
-
-              <button onClick={handelTest}>CLICK ME</button>
+              />
             </div>
           </>
         )}

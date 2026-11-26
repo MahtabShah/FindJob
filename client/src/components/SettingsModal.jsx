@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Trash2, X } from "lucide-react";
 
 export const SettingsModal = ({
@@ -13,13 +13,18 @@ export const SettingsModal = ({
 }) => {
   const [confirmClear, setConfirmClear] = useState(false);
 
+  const handleClose = () => {
+    setConfirmClear(false);
+    onClose();
+  };
+
   useEffect(() => {
-    if (!isOpen) {
-      setConfirmClear(false);
-      return;
-    }
+    if (!isOpen) return;
     const handleKey = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        setConfirmClear(false);
+        onClose();
+      }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
@@ -42,7 +47,7 @@ export const SettingsModal = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-      onClick={onClose}
+      onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-label="Settings">
@@ -53,7 +58,7 @@ export const SettingsModal = ({
           <h2 className="text-base font-semibold">Settings</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="p-1.5 rounded-lg text-[#737373] dark:text-[#9b9b9b] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
             aria-label="Close settings">
             <X className="w-4 h-4" />

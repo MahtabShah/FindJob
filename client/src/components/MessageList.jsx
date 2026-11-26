@@ -1,18 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowDown,
+  Briefcase,
+  Building2,
   Check,
   Copy,
+  ExternalLink,
   FileText,
+  MapPin,
   Pencil,
   RotateCcw,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
+  TrendingUp,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { ChatLogo } from "./ChatLogo.jsx";
 import { MarkdownRenderer } from "./MarkdownRenderer.jsx";
 
 export const MessageList = ({
@@ -163,6 +168,11 @@ export const MessageList = ({
                                 <span className="truncate max-w-[180px]">
                                   {att.name}
                                 </span>
+                                {att.kind === "pdf" && (
+                                  <span className="px-1.5 py-0.5 rounded bg-black/8 dark:bg-white/12 text-[10px] font-semibold uppercase">
+                                    PDF
+                                  </span>
+                                )}
                               </div>
                             ),
                           )}
@@ -235,15 +245,155 @@ export const MessageList = ({
                       <span>Thinking...</span>
                     </div>
                   ) : (
-                    <>
-                      <MarkdownRenderer content={msg.content} />
+                    <div className="space-y-4">
+                      {Array.isArray(msg.blocks) && msg.blocks.length > 0 ? (
+                        msg.blocks.map((block, bIdx) => {
+                          if (block.type === "text" && block.text) {
+                            return (
+                              <MarkdownRenderer
+                                key={`text-${bIdx}`}
+                                content={block.text}
+                              />
+                            );
+                          }
+
+                          if (
+                            block.type === "skills" &&
+                            Array.isArray(block.skills) &&
+                            block.skills.length > 0
+                          ) {
+                            return (
+                              <div
+                                key={`skills-${bIdx}`}
+                                className="rounded-2xl border border-black/10 dark:border-white/10 bg-[#f9f9f9] dark:bg-[#262626] p-4">
+                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5d5d5d] dark:text-[#b4b4b4] mb-3">
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                  <span>Key Skills</span>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  {block.skills.map((skill, sIdx) => (
+                                    <span
+                                      key={sIdx}
+                                      className="px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-[#2f2f2f] border border-black/10 dark:border-white/12 text-[#0d0d0d] dark:text-[#ececec]">
+                                      {skill}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          if (
+                            block.type === "marketInsights" &&
+                            Array.isArray(block.marketInsights) &&
+                            block.marketInsights.length > 0
+                          ) {
+                            return (
+                              <div
+                                key={`insights-${bIdx}`}
+                                className="space-y-2.5">
+                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5d5d5d] dark:text-[#b4b4b4]">
+                                  <TrendingUp className="w-3.5 h-3.5" />
+                                  <span>Market Insights</span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {block.marketInsights.map((insight, iIdx) => (
+                                    <div
+                                      key={iIdx}
+                                      className="rounded-2xl border border-black/10 dark:border-white/10 bg-[#f9f9f9] dark:bg-[#262626] p-4">
+                                      <h4 className="text-sm font-semibold text-[#0d0d0d] dark:text-white mb-1.5">
+                                        {insight.title}
+                                      </h4>
+                                      <p className="text-[13.5px] leading-relaxed text-[#424242] dark:text-[#c7c7c7]">
+                                        {insight.summary}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          if (
+                            block.type === "jobs" &&
+                            Array.isArray(block.jobs) &&
+                            block.jobs.length > 0
+                          ) {
+                            return (
+                              <div key={`jobs-${bIdx}`} className="space-y-2.5">
+                                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5d5d5d] dark:text-[#b4b4b4]">
+                                  <Briefcase className="w-3.5 h-3.5" />
+                                  <span>Job Opportunities</span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {block.jobs.map((job, jIdx) => (
+                                    <div
+                                      key={jIdx}
+                                      className="flex flex-col justify-between rounded-2xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#262626] p-4 shadow-xs hover:border-black/25 dark:hover:border-white/25 transition-colors">
+                                      <div>
+                                        <h4 className="text-[15px] font-semibold leading-snug text-[#0d0d0d] dark:text-white">
+                                          {job.role}
+                                        </h4>
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5d5d5d] dark:text-[#b4b4b4]">
+                                          <span className="inline-flex items-center gap-1">
+                                            <Building2 className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{job.company}</span>
+                                          </span>
+                                          {job.location && (
+                                            <span className="inline-flex items-center gap-1">
+                                              <MapPin className="w-3.5 h-3.5 shrink-0" />
+                                              <span>{job.location}</span>
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        {Array.isArray(job.skills) &&
+                                          job.skills.length > 0 && (
+                                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                              {job.skills.map(
+                                                (skill, skIdx) => (
+                                                  <span
+                                                    key={skIdx}
+                                                    className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f4f4f4] dark:bg-[#333333] text-[#424242] dark:text-[#d4d4d4]">
+                                                    {skill}
+                                                  </span>
+                                                ),
+                                              )}
+                                            </div>
+                                          )}
+                                      </div>
+
+                                      {job.applyLink && (
+                                        <div className="mt-4 pt-3 border-t border-black/8 dark:border-white/8">
+                                          <a
+                                            href={job.applyLink}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center justify-center gap-1.5 w-full px-3.5 py-2 rounded-xl text-xs font-medium bg-[#0d0d0d] dark:bg-white text-white dark:text-[#0d0d0d] hover:opacity-85 transition-opacity">
+                                            <span>Apply Now</span>
+                                            <ExternalLink className="w-3.5 h-3.5" />
+                                          </a>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return null;
+                        })
+                      ) : (
+                        <MarkdownRenderer content={msg.content} />
+                      )}
                       {isAssistantStreaming && (
                         <span
                           className="inline-block w-2 h-4 ml-1 align-middle bg-[#0d0d0d] dark:bg-[#ececec] animate-pulse"
                           aria-hidden="true"
                         />
                       )}
-                    </>
+                    </div>
                   )}
 
                   {!isAssistantStreaming &&
