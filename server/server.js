@@ -20,6 +20,10 @@ app.use(
 );
 app.use(express.json({ limit: "20mb" }));
 
+app.get("/", (req, res) => {
+  res.send("This is the root..");
+});
+
 app.use("/api", router);
 
 app.use(express.static(clientDistPath));
