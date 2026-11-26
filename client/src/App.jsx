@@ -11,7 +11,7 @@ import { useTheme } from "./hooks/useTheme.js";
 const STORAGE_CONVS_KEY = "chatgpt-clone-conversations";
 const STORAGE_INSTRUCTIONS_KEY = "chatgpt-clone-instructions";
 const STORAGE_MODEL_KEY = "chatgpt-clone-model";
-const API = "http://localhost:3000/api";
+const API = import.meta.env.VITE_SERVER_API || "http://localhost:3000/api";
 
 function formatAgentPayload(payload) {
   let normalized = payload;

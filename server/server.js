@@ -15,7 +15,7 @@ const clientDistPath = path.resolve(__dirname, "../client/dist");
 const app = express();
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: process.env.VITE_FRONTEND_URL || "http://localhost:5173",
   }),
 );
 app.use(express.json({ limit: "20mb" }));
