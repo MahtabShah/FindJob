@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import router from "./agent/agent.js";
+import testRouter from "./test/agent_test.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,6 +26,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api", router);
+app.use("/test", testRouter);
 
 app.use(express.static(clientDistPath));
 

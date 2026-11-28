@@ -114,6 +114,7 @@ export const MessageList = ({
         className="h-full overflow-y-auto px-4 pt-4 pb-8">
         <div className="max-w-3xl mx-auto space-y-6">
           {messages.map((msg, index) => {
+            // console.log(messages);
             const isLast = index === messages.length - 1;
             const isAssistantStreaming =
               msg.role === "assistant" && isStreaming && isLast;
@@ -396,92 +397,86 @@ export const MessageList = ({
                     </div>
                   )}
 
-                  {!isAssistantStreaming &&
-                    !msg.error &&
-                    msg.content.length > 0 && (
-                      <div className="flex items-center gap-1 mt-2 text-[#737373] dark:text-[#9b9b9b]">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
-                          title="Copy"
-                          aria-label="Copy response">
-                          {copiedId === msg.id ? (
-                            <Check className="w-4 h-4" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </button>
+                  {!isAssistantStreaming && !msg.error && (
+                    <div className="flex items-center gap-1 mt-2 text-[#737373] dark:text-[#9b9b9b]">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(msg.id, msg.content)}
+                        className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
+                        title="Copy"
+                        aria-label="Copy response">
+                        {copiedId === msg.id ? (
+                          <Check className="w-4 h-4" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleSpeakToggle(msg.id, msg.content)}
-                          className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
-                          title={
-                            speakingId === msg.id
-                              ? "Stop reading"
-                              : "Read aloud"
-                          }
-                          aria-label={
-                            speakingId === msg.id
-                              ? "Stop reading"
-                              : "Read aloud"
-                          }>
-                          {speakingId === msg.id ? (
-                            <VolumeX className="w-4 h-4" />
-                          ) : (
-                            <Volume2 className="w-4 h-4" />
-                          )}
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSpeakToggle(msg.id, msg.content)}
+                        className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
+                        title={
+                          speakingId === msg.id ? "Stop reading" : "Read aloud"
+                        }
+                        aria-label={
+                          speakingId === msg.id ? "Stop reading" : "Read aloud"
+                        }>
+                        {speakingId === msg.id ? (
+                          <VolumeX className="w-4 h-4" />
+                        ) : (
+                          <Volume2 className="w-4 h-4" />
+                        )}
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onFeedback(
-                              msg.id,
-                              msg.feedback === "up" ? null : "up",
-                            )
-                          }
-                          className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer ${
-                            msg.feedback === "up"
-                              ? "text-[#0d0d0d] dark:text-white"
-                              : "hover:text-[#0d0d0d] dark:hover:text-white"
-                          }`}
-                          title="Good response"
-                          aria-label="Good response"
-                          aria-pressed={msg.feedback === "up"}>
-                          <ThumbsUp className="w-4 h-4" />
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onFeedback(
+                            msg.id,
+                            msg.feedback === "up" ? null : "up",
+                          )
+                        }
+                        className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer ${
+                          msg.feedback === "up"
+                            ? "text-[#0d0d0d] dark:text-white"
+                            : "hover:text-[#0d0d0d] dark:hover:text-white"
+                        }`}
+                        title="Good response"
+                        aria-label="Good response"
+                        aria-pressed={msg.feedback === "up"}>
+                        <ThumbsUp className="w-4 h-4" />
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onFeedback(
-                              msg.id,
-                              msg.feedback === "down" ? null : "down",
-                            )
-                          }
-                          className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer ${
-                            msg.feedback === "down"
-                              ? "text-[#0d0d0d] dark:text-white"
-                              : "hover:text-[#0d0d0d] dark:hover:text-white"
-                          }`}
-                          title="Bad response"
-                          aria-label="Bad response"
-                          aria-pressed={msg.feedback === "down"}>
-                          <ThumbsDown className="w-4 h-4" />
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onFeedback(
+                            msg.id,
+                            msg.feedback === "down" ? null : "down",
+                          )
+                        }
+                        className={`p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 transition-colors cursor-pointer ${
+                          msg.feedback === "down"
+                            ? "text-[#0d0d0d] dark:text-white"
+                            : "hover:text-[#0d0d0d] dark:hover:text-white"
+                        }`}
+                        title="Bad response"
+                        aria-label="Bad response"
+                        aria-pressed={msg.feedback === "down"}>
+                        <ThumbsDown className="w-4 h-4" />
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => onRegenerate(msg.id)}
-                          className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
-                          title="Regenerate"
-                          aria-label="Regenerate response">
-                          <RotateCcw className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => onRegenerate(msg.id)}
+                        className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/8 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
+                        title="Regenerate"
+                        aria-label="Regenerate response">
+                        <RotateCcw className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

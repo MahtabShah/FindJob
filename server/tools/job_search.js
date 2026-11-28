@@ -1,110 +1,48 @@
 import { tool } from "langchain";
 import * as z from "zod";
+import fetch from "node-fetch";
+import dotenv from "dotenv";
+import { JOB_CATALOG } from "../utils/constant.js";
+dotenv.config();
 
-const JOB_CATALOG = [
-  {
-    role: "Artificial Intelligence (AI) Associate (WFH & Part Time)",
-    company: "Culture Mind LLC",
-    location: "Remote / Atlanta, US",
-    category: ["ai", "ml", "genai", "intern", "fresher"],
-    skills: ["Python", "LLMs", "Prompt Engineering", "APIs"],
-    applyLink:
-      "https://internshala.com/job/detail/remote-part-time-artificial-intelligence-ai-associate-job-at-culture-mind-llc1795495603",
-  },
-  {
-    role: "AI/ML Developer - AI Trainer",
-    company: "DataAnnotation",
-    location: "Remote",
-    category: ["ai", "ml", "genai", "python"],
-    skills: ["Python", "Machine Learning", "Code Review", "Evaluation"],
-    applyLink: "https://www.glassdoor.com/job-listing/jv?jl=1010142209985",
-  },
-  {
-    role: "Machine Learning Engineer - AI Trainer",
-    company: "DataAnnotation",
-    location: "Remote",
-    category: ["ai", "ml", "data"],
-    skills: ["PyTorch", "NLP", "Python", "Model Evaluation"],
-    applyLink:
-      "https://www.glassdoor.com/job-listing/machine-learning-engineer-ai-trainer-dataannotation-JV_IC1149627_KO0,36_KE37,51.htm?jl=1010304892703",
-  },
-  {
-    role: "Human Data Manager, New Grad",
-    company: "Bayt AI Training Jobs",
-    location: "United States / Hybrid",
-    category: ["ai", "ml", "data", "fresher", "grad"],
-    skills: ["Data Pipelines", "AI Evaluation", "SQL", "Python"],
-    applyLink:
-      "https://www.bayt.com/en/usa/jobs/human-data-manager-new-grad-5492738/",
-  },
-  {
-    role: "PhD Intern, AI Research - Datasets & Benchmarks",
-    company: "Autodesk Inc.",
-    location: "United States",
-    category: ["ai", "ml", "research", "intern"],
-    skills: ["Deep Learning", "Datasets", "Benchmarking", "PyTorch"],
-    applyLink:
-      "https://lazyapply.com/company/autodesk-inc/jobs/phd-intern-ai-research-datasets-benchmarks-united-states-office",
-  },
-  {
-    role: "Senior AI/ML Engineer",
-    company: "Magnus Technology Solutions",
-    location: "New Paltz, NY",
-    category: ["ai", "ml", "mlops", "python"],
-    skills: ["MLOps", "PyTorch", "Kubernetes", "GenAI"],
-    applyLink: "https://www.indeed.com/viewjob?jk=da802944e97b0bc1",
-  },
-  {
-    role: "Software Development Engineer (SDE I) - Full Stack",
-    company: "TechFlow Systems",
-    location: "Remote / Hybrid",
-    category: ["sde", "software", "fullstack", "react", "node", "web"],
-    skills: ["TypeScript", "React", "Node.js", "PostgreSQL"],
-    applyLink: "https://www.linkedin.com/jobs/software-engineer-jobs",
-  },
-  {
-    role: "Backend Software Engineer (Node.js / Distributed Systems)",
-    company: "CloudScale Labs",
-    location: "Bengaluru / Remote",
-    category: ["sde", "software", "backend", "node", "api"],
-    skills: ["Node.js", "Express", "Docker", "System Design"],
-    applyLink: "https://www.indeed.com/jobs?q=backend+software+engineer",
-  },
-  {
-    role: "Frontend Engineer (React & TypeScript)",
-    company: "BrightPath Digital",
-    location: "Remote",
-    category: ["sde", "software", "frontend", "react", "web"],
-    skills: ["React", "TypeScript", "Tailwind CSS", "REST APIs"],
-    applyLink:
-      "https://www.glassdoor.com/Job/frontend-engineer-jobs-SRCH_KO0,17.htm",
-  },
-];
+export async function searchJobsData(skill = "AI/ML") {
+  const url = `https://jsearch.p.rapidapi.com/search-v2?query=${skill}%20jobs%20in%20india&num_pages=1&date_posted=all`;
+  const options = {
+    method: "GET",
+    headers: {
+      "x-rapidapi-key": process.env.RAPID_API_KEY,
+      "x-rapidapi-host": "jsearch.p.rapidapi.com",
+    },
+  };
 
-export function searchJobsData(skill = "AI/ML") {
-  const q = String(skill || "AI/ML").toLowerCase();
-  const matched = JOB_CATALOG.filter((job) => {
-    const haystack = [
-      job.role,
-      job.company,
-      job.location,
-      ...job.category,
-      ...job.skills,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return q
-      .split(/[\s,/]+/)
-      .filter((w) => w.length > 1)
-      .some((word) => haystack.includes(word));
-  });
+  try {
+    const response = await fetch(url, options);
+    const result = await response.text();
+    const jsonResult = JSON.parse(result);
 
-  return matched.length > 0 ? matched.slice(0, 6) : JOB_CATALOG.slice(0, 6);
+    const jobs = jsonResult["data"]["jobs"].map((job) => ({
+      job_title: job.job_title ?? "Untitled Role",
+      employer_name: job.employer_name ?? "Unknown Company",
+      employer_logo: job.employer_logo ?? null,
+      job_employment_type: job.job_employment_type ?? null,
+      job_apply_link: job.job_apply_link ?? "",
+      job_posted_at: job.job_posted_at ?? null,
+      job_location: job.job_location ?? job.job_city ?? null,
+      job_salary: job.job_salary ?? null,
+    }));
+
+    // console.log("JOBS: -----> ", jobs);
+    return jobs;
+  } catch (error) {
+    console.error(error);
+  }
+
+  return JOB_CATALOG;
 }
 
 const job_search = tool(
   ({ skill }) => {
-    return JSON.stringify(searchJobsData(skill), null, 2);
+    return searchJobsData(skill);
   },
   {
     name: "job_search",

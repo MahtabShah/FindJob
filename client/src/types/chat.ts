@@ -1,6 +1,6 @@
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export type ModelId = 'chatgpt-4o' | 'chatgpt-4o-mini' | 'chatgpt-thinking';
+export type ModelId = 'abc';
 
 export interface ModelOption {
   id: ModelId;

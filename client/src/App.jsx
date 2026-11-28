@@ -7,106 +7,12 @@ import { SettingsModal } from "./components/SettingsModal.jsx";
 import { Sidebar } from "./components/Sidebar.jsx";
 import { TopBar } from "./components/TopBar.jsx";
 import { useTheme } from "./hooks/useTheme.js";
+import TestInterface from "./test/Test.jsx";
 
-const STORAGE_CONVS_KEY = "chatgpt-clone-conversations";
-const STORAGE_INSTRUCTIONS_KEY = "chatgpt-clone-instructions";
-const STORAGE_MODEL_KEY = "chatgpt-clone-model";
-const API = import.meta.env.VITE_SERVER_API || "http://localhost:3000/api";
-
-function formatAgentPayload(payload) {
-  let normalized = payload;
-
-  if (
-    normalized &&
-    typeof normalized === "object" &&
-    "data" in normalized &&
-    !("response" in normalized)
-  ) {
-    normalized = normalized.data;
-  }
-
-  if (typeof normalized === "string") {
-    const cleaned = normalized
-      .replace(/^Returning structured response:\s*/i, "")
-      .trim();
-    try {
-      normalized = JSON.parse(cleaned);
-    } catch {
-      return { text: cleaned, blocks: [{ type: "text", text: cleaned }] };
-    }
-  }
-
-  if (normalized && Array.isArray(normalized.response)) {
-    const sections = [];
-    const blocks = [];
-
-    for (const rawBlock of normalized.response) {
-      if (!rawBlock) continue;
-
-      if (rawBlock.type === "text") {
-        const txt = (rawBlock.text ?? rawBlock.content ?? "").trim();
-        if (txt) {
-          sections.push(txt);
-          blocks.push({ type: "text", text: txt });
-        }
-      } else if (rawBlock.type === "skills") {
-        const skills = Array.isArray(rawBlock.skills)
-          ? rawBlock.skills
-          : Array.isArray(rawBlock.content)
-            ? rawBlock.content
-            : [];
-        if (skills.length > 0) {
-          sections.push(
-            `### Key Skills\n\n${skills.map((s) => `- ${s}`).join("\n")}`,
-          );
-          blocks.push({ type: "skills", skills });
-        }
-      } else if (rawBlock.type === "marketInsights") {
-        const insights = Array.isArray(rawBlock.marketInsights)
-          ? rawBlock.marketInsights
-          : Array.isArray(rawBlock.content)
-            ? rawBlock.content
-            : [];
-        if (insights.length > 0) {
-          const items = insights
-            .map((item) => `- **${item.title}**: ${item.summary}`)
-            .join("\n");
-          sections.push(`### Market Insights\n\n${items}`);
-          blocks.push({ type: "marketInsights", marketInsights: insights });
-        }
-      } else if (rawBlock.type === "jobs") {
-        const jobs = Array.isArray(rawBlock.jobs)
-          ? rawBlock.jobs
-          : Array.isArray(rawBlock.content)
-            ? rawBlock.content
-            : [];
-        if (jobs.length > 0) {
-          const items = jobs
-            .map(
-              (job, idx) =>
-                `${idx + 1}. **${job.role}** — *${job.company}*${job.location ? ` (${job.location})` : ""}\n   [Apply here](${job.applyLink})`,
-            )
-            .join("\n\n");
-          sections.push(`### Job Opportunities\n\n${items}`);
-          blocks.push({ type: "jobs", jobs });
-        }
-      }
-    }
-
-    if (blocks.length > 0) {
-      return { text: sections.join("\n\n"), blocks };
-    }
-  }
-
-  const fallbackText =
-    typeof normalized === "string"
-      ? normalized
-      : JSON.stringify(normalized, null, 2);
-  return {
-    text: fallbackText,
-    blocks: [{ type: "text", text: fallbackText }],
-  };
-}
+const STORAGE_CONVS_KEY = "STORAGE_CONVS_KEY";
+const STORAGE_INSTRUCTIONS_KEY = "STORAGE_INSTRUCTIONS_KEY";
+const API = import.meta.env.VITE_SERVER_API || "http://localhost:3000";
+const Test = false;
 
 function createId() {
   if (
@@ -137,8 +43,6 @@ export default function App() {
   const [isTemporaryChat, setIsTemporaryChat] = useState(false);
   const [tempMessages, setTempMessages] = useState([]);
 
-  const [selectedModel, setSelectedModel] = useState("CareerMAP");
-
   const [customInstructions, setCustomInstructions] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_INSTRUCTIONS_KEY) ?? "";
@@ -147,7 +51,6 @@ export default function App() {
     }
   });
 
-  const [reasonMode, setReasonMode] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
 
@@ -184,14 +87,6 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_MODEL_KEY, selectedModel);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [selectedModel]);
-
-  useEffect(() => {
-    try {
       localStorage.setItem(STORAGE_INSTRUCTIONS_KEY, customInstructions);
     } catch {
       // Ignore storage errors
@@ -216,9 +111,7 @@ export default function App() {
   }, []);
 
   const handleNewChat = useCallback(() => {
-    if (isStreaming) {
-      handleStopStreaming();
-    }
+    if (isStreaming) handleStopStreaming();
     setActiveId(null);
     setTempMessages([]);
     setInputValue("");
@@ -263,7 +156,7 @@ export default function App() {
 
   const fetchTitleForConversation = useCallback(async (convId, promptText) => {
     try {
-      const res = await fetch(`${API}/chat`, {
+      const res = await fetch(`${API}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: promptText }),
@@ -283,26 +176,19 @@ export default function App() {
   }, []);
 
   const streamAssistantReply = useCallback(
-    async (
-      historyForApi,
-      assistantMessageId,
-      targetConvId,
-      temporary,
-      modelId,
-    ) => {
+    async (historyForApi, assistantMessageId, targetConvId, temporary) => {
       const controller = new AbortController();
       abortControllerRef.current = controller;
       setIsStreaming(true);
 
       try {
-        const response = await fetch(`${API}`, {
+        const response = await fetch(`${API}/api`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
-            modelId,
-            reasonMode,
             customInstructions,
+            query: inputValue,
             messages: historyForApi.map((m) => ({
               role: m.role,
               content: m.content,
@@ -327,16 +213,14 @@ export default function App() {
           throw new Error(errText);
         }
 
-        const rawPayload = await response.json();
-        const formattedReply = formatAgentPayload(rawPayload);
-
+        const data = await response.json();
+        // console.log(data.response);
         updateMessages(targetConvId, temporary, (msgs) =>
           msgs.map((m) =>
             m.id === assistantMessageId
               ? {
                   ...m,
-                  content: formattedReply.text,
-                  blocks: formattedReply.blocks,
+                  blocks: data.response,
                 }
               : m,
           ),
@@ -361,7 +245,7 @@ export default function App() {
         setIsStreaming(false);
       }
     },
-    [customInstructions, reasonMode, updateMessages],
+    [customInstructions, updateMessages],
   );
 
   const sendMessage = useCallback(
@@ -390,13 +274,7 @@ export default function App() {
       if (isTemporaryChat) {
         const nextHistory = [...tempMessages, userMsg];
         setTempMessages([...nextHistory, assistantMsg]);
-        await streamAssistantReply(
-          nextHistory,
-          assistantMsg.id,
-          null,
-          true,
-          selectedModel,
-        );
+        await streamAssistantReply(nextHistory, assistantMsg.id, null, true);
         return;
       }
 
@@ -416,7 +294,6 @@ export default function App() {
           title: fallbackTitle,
           createdAt: Date.now(),
           updatedAt: Date.now(),
-          modelId: selectedModel,
           messages: [userMsg, assistantMsg],
         };
         nextHistory = [userMsg];
@@ -443,7 +320,6 @@ export default function App() {
         assistantMsg.id,
         targetConvId,
         false,
-        selectedModel,
       );
 
       if (isFirstTurn && trimmed) {
@@ -456,7 +332,6 @@ export default function App() {
       fetchTitleForConversation,
       isStreaming,
       isTemporaryChat,
-      selectedModel,
       streamAssistantReply,
       tempMessages,
     ],
@@ -488,7 +363,6 @@ export default function App() {
         freshAssistantId,
         targetConvId,
         isTemporaryChat,
-        selectedModel,
       );
     },
     [
@@ -496,7 +370,6 @@ export default function App() {
       currentMessages,
       isStreaming,
       isTemporaryChat,
-      selectedModel,
       streamAssistantReply,
       updateMessages,
     ],
@@ -537,7 +410,6 @@ export default function App() {
         freshAssistantId,
         targetConvId,
         isTemporaryChat,
-        selectedModel,
       );
     },
     [
@@ -545,7 +417,6 @@ export default function App() {
       currentMessages,
       isStreaming,
       isTemporaryChat,
-      selectedModel,
       streamAssistantReply,
       updateMessages,
     ],
@@ -568,10 +439,6 @@ export default function App() {
       }
       setIsTemporaryChat(false);
       setActiveId(id);
-      const found = conversations.find((c) => c.id === id);
-      if (found) {
-        setSelectedModel(found.modelId);
-      }
     },
     [conversations, handleStopStreaming, isStreaming],
   );
@@ -621,97 +488,99 @@ export default function App() {
   }, [handleStopStreaming, isStreaming]);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-white dark:bg-[#212121] text-[#0d0d0d] dark:text-[#ececec]">
-      <Sidebar
-        conversations={conversations}
-        activeId={isTemporaryChat ? null : activeId}
-        isOpenDesktop={isSidebarOpenDesktop}
-        isOpenMobile={isSidebarOpenMobile}
-        onCloseMobile={() => setIsSidebarOpenMobile(false)}
-        onToggleDesktop={() => setIsSidebarOpenDesktop((prev) => !prev)}
-        onSelectConversation={handleSelectConversation}
-        onNewChat={() => {
-          setIsTemporaryChat(false);
-          handleNewChat();
-        }}
-        onRenameConversation={handleRenameConversation}
-        onDeleteConversation={handleDeleteConversation}
-        onTogglePinConversation={handleTogglePinConversation}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
-
-      <main className="flex-1 flex flex-col min-w-0 h-full">
-        <TopBar
-          isSidebarOpenDesktop={isSidebarOpenDesktop}
-          onOpenDesktopSidebar={() => setIsSidebarOpenDesktop(true)}
-          onOpenMobileSidebar={() => setIsSidebarOpenMobile(true)}
-          onNewChat={() => {
-            setIsTemporaryChat(false);
-            handleNewChat();
-          }}
-          isTemporaryChat={isTemporaryChat}
-          onToggleTemporaryChat={handleToggleTemporaryChat}
-          resolvedTheme={resolvedTheme}
-          onToggleTheme={toggleLightDark}
-        />
-
-        {currentMessages.length === 0 ? (
-          <EmptyState
-            isTemporaryChat={isTemporaryChat}
-            inputValue={inputValue}
-            onInputChange={setInputValue}
-            onSend={(atts) => void sendMessage(inputValue, atts)}
-            onStop={handleStopStreaming}
-            isStreaming={isStreaming}
-            reasonMode={reasonMode}
-            onToggleReasonMode={() => setReasonMode((prev) => !prev)}
-            onSelectStarter={(prompt) => void sendMessage(prompt)}
+    <>
+      {Test ? (
+        <TestInterface />
+      ) : (
+        <div className="flex h-dvh w-full overflow-hidden bg-white dark:bg-[#212121] text-[#0d0d0d] dark:text-[#ececec]">
+          <Sidebar
+            conversations={conversations}
+            activeId={isTemporaryChat ? null : activeId}
+            isOpenDesktop={isSidebarOpenDesktop}
+            isOpenMobile={isSidebarOpenMobile}
+            onCloseMobile={() => setIsSidebarOpenMobile(false)}
+            onToggleDesktop={() => setIsSidebarOpenDesktop((prev) => !prev)}
+            onSelectConversation={handleSelectConversation}
+            onNewChat={() => {
+              setIsTemporaryChat(false);
+              handleNewChat();
+            }}
+            onRenameConversation={handleRenameConversation}
+            onDeleteConversation={handleDeleteConversation}
+            onTogglePinConversation={handleTogglePinConversation}
+            onOpenSearch={() => setIsSearchOpen(true)}
+            onOpenSettings={() => setIsSettingsOpen(true)}
           />
-        ) : (
-          <>
-            <MessageList
-              messages={currentMessages}
-              isStreaming={isStreaming}
-              onRegenerate={(id) => void handleRegenerate(id)}
-              onEditUserMessage={(id, nextContent) =>
-                void handleEditUserMessage(id, nextContent)
-              }
-              onFeedback={handleFeedback}
+
+          <main className="flex-1 flex flex-col min-w-0 h-full">
+            <TopBar
+              isSidebarOpenDesktop={isSidebarOpenDesktop}
+              onOpenDesktopSidebar={() => setIsSidebarOpenDesktop(true)}
+              onOpenMobileSidebar={() => setIsSidebarOpenMobile(true)}
+              onNewChat={() => {
+                setIsTemporaryChat(false);
+                handleNewChat();
+              }}
+              isTemporaryChat={isTemporaryChat}
+              onToggleTemporaryChat={handleToggleTemporaryChat}
+              resolvedTheme={resolvedTheme}
+              onToggleTheme={toggleLightDark}
             />
 
-            <div className="shrink-0 px-4 pb-3 pt-1 bg-white dark:bg-[#212121]">
-              <Composer
-                value={inputValue}
-                onChange={setInputValue}
+            {currentMessages.length === 0 ? (
+              <EmptyState
+                isTemporaryChat={isTemporaryChat}
+                inputValue={inputValue}
+                onInputChange={setInputValue}
                 onSend={(atts) => void sendMessage(inputValue, atts)}
                 onStop={handleStopStreaming}
                 isStreaming={isStreaming}
-                reasonMode={reasonMode}
-                onToggleReasonMode={() => setReasonMode((prev) => !prev)}
+                onSelectStarter={(prompt) => void sendMessage(prompt)}
               />
-            </div>
-          </>
-        )}
-      </main>
+            ) : (
+              <>
+                <MessageList
+                  messages={currentMessages}
+                  isStreaming={isStreaming}
+                  onRegenerate={(id) => void handleRegenerate(id)}
+                  onEditUserMessage={(id, nextContent) =>
+                    void handleEditUserMessage(id, nextContent)
+                  }
+                  onFeedback={handleFeedback}
+                />
 
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        conversations={conversations}
-        onSelectConversation={handleSelectConversation}
-      />
+                <div className="shrink-0 px-4 pb-3 pt-1 bg-white dark:bg-[#212121]">
+                  <Composer
+                    value={inputValue}
+                    onChange={setInputValue}
+                    onSend={(atts) => void sendMessage(inputValue, atts)}
+                    onStop={handleStopStreaming}
+                    isStreaming={isStreaming}
+                  />
+                </div>
+              </>
+            )}
+          </main>
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        theme={theme}
-        onChangeTheme={setTheme}
-        customInstructions={customInstructions}
-        onChangeCustomInstructions={setCustomInstructions}
-        conversations={conversations}
-        onClearAllChats={handleClearAllChats}
-      />
-    </div>
+          <SearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            conversations={conversations}
+            onSelectConversation={handleSelectConversation}
+          />
+
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            theme={theme}
+            onChangeTheme={setTheme}
+            customInstructions={customInstructions}
+            onChangeCustomInstructions={setCustomInstructions}
+            conversations={conversations}
+            onClearAllChats={handleClearAllChats}
+          />
+        </div>
+      )}
+    </>
   );
 }
