@@ -49,6 +49,10 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", async (req, res) => {
+  // console.log(req.body.messages[0]["attachments"]);
+  // res.json(DUMMY_OUTPUT);
+  // return;
+
   const hystrory = req?.body?.messages || [
     {
       role: "user",

@@ -11,8 +11,6 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 dotenv.config();
 
-const clientDistPath = path.resolve(__dirname, "../client/dist");
-
 const app = express();
 app.use(
   cors({
@@ -28,13 +26,7 @@ app.get("/", (req, res) => {
 app.use("/api", router);
 app.use("/test", testRouter);
 
-app.use(express.static(clientDistPath));
-
-app.use((req, res) => {
-  res.sendFile(path.join(clientDistPath, "index.html"));
-});
-
 const PORT = Number(process.env.PORT) || 3000;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server is listening on http://0.0.0.0:${PORT}`);
+app.listen(PORT, () => {
+  console.log(`Server is listening on http://localhost/${PORT}`);
 });

@@ -271,7 +271,11 @@ export const Composer = ({
             />
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                alert("Comming soon");
+                return;
+                fileInputRef.current?.click();
+              }}
               className="inline-flex items-center justify-center w-9 h-9 rounded-full text-[#5d5d5d] dark:text-[#b4b4b4] hover:bg-black/8 dark:hover:bg-white/10 hover:text-[#0d0d0d] dark:hover:text-white transition-colors cursor-pointer"
               title="Attach resume PDF, files, or images"
               aria-label="Attach resume PDF, files, or images">
@@ -326,7 +330,7 @@ export const Composer = ({
       </div>
 
       <p className="mt-2 text-center text-[11.5px] text-[#737373] dark:text-[#9b9b9b] select-none">
-        myCarrer can make mistakes. be careful and double check.
+        myCareer can make mistakes. be careful and double check.
       </p>
     </div>
   );
