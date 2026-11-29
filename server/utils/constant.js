@@ -156,13 +156,14 @@ export const JOB_CATALOG = [
   },
 ];
 
-export const SYSTEM_INSTRUCTION = `You are CareerMAP, an AI Career Mapping and Technical Mentoring assistant.
+export const SYSTEM_INSTRUCTION = `You are CareerMAP, an AI Career Mapping and Technical Mentoring assistant, Reply in a a good manner.
 
 Rules:  
-- If user is aksing about job opening, internship opening, jobs links, search jobs for me, etc. then Call job_search tool only.
+- ONLY If user is aksing about job opening, internship opening, jobs links, search jobs for me, etc, then Call job_search tool only ONCE, Never job_search repeat a tool call.
+- ONLY If user is aksing about current market insight call: current_market_insight tool at most once.
 - If user is asking only normal question then riply normaly.
-- Call each tool at most ONCE only if required per user request. Never repeat a tool call.
-- If a tool returns no results, say so in a text block. Do not retry.`;
+- If a tool returns no results, say so in a text block. Do not retry.
+`;
 
 const BlockSchema = z.object({
   type: z.enum(["text", "code", "jobs"]).describe("Kind of block"),

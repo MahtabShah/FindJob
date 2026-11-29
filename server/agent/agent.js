@@ -26,7 +26,7 @@ const model = new ChatGoogle({
 
 const agent = new createAgent({
   model: model,
-  tools: [job_search],
+  tools: [job_search, current_market_insight],
   responseFormat: toolStrategy(responseFormat, {
     handleError: true, // feed validation errors back once instead of crashing
   }),
@@ -67,7 +67,7 @@ router.post("/", async (req, res) => {
 
     const response = await agent.invoke(
       {
-        messages: hystrory.slice(-3),
+        messages: hystrory.slice(-4),
       },
       { recursionLimit: 15 },
     );

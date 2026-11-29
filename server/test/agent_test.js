@@ -20,7 +20,7 @@ const model = new ChatGoogle({
 
 const agent = new createAgent({
   model: model,
-  tools: [job_search],
+  tools: [job_search, current_market_insight],
   responseFormat: toolStrategy(responseFormat, {
     handleError: true, // feed validation errors back once instead of crashing
   }),
@@ -71,7 +71,7 @@ router.get("/", async (req, res) => {
       messages: [
         {
           role: "user",
-          content: "Jobs releted to AI/ML",
+          content: "current market and releted jobs ?",
         },
       ],
     },

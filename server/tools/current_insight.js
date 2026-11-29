@@ -1,44 +1,55 @@
 import { tool } from "langchain";
 import * as z from "zod";
+import dotenv from "dotenv";
+dotenv.config();
 
-export function getMarketInsightsData(skill = "AI/ML") {
-  return [
-    {
-      title: "Operationalization and MLOps",
-      summary:
-        "Teams are prioritizing production deployment, model monitoring, data governance, latency optimization, and cost control over basic prototyping.",
-    },
-    {
-      title: "Domain-Specific AI Solutions",
-      summary:
-        "Healthcare, fintech, automotive, and enterprise SaaS firms seek engineers who pair ML depth with domain data compliance and evaluation.",
-    },
-    {
-      title: "Rise of Agentic AI and Multimodality",
-      summary:
-        "Demand is surging for engineers building multi-step tool-using agents, RAG pipelines, and multimodal systems across text, audio, image, and PDF.",
-    },
-    {
-      title: "Talent Demand & Skill Premium",
-      summary:
-        "While entry-level competition is strong, candidates demonstrating shipped AI projects, evaluation rigor, and deployment skills command strong offers.",
-    },
-  ];
+// import { TavilySearch } from "@langchain/tavily";
+import { tavily } from "@tavily/core";
+const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
+
+// const skill_demand_tool = new TavilySearch({
+//   maxResults: 5,
+//   topic: "general",
+//   tavilyApiKey: TAVILY_API_KEY,
+//   searchDepth: "intermediate",
+// });
+
+// const result = await skill_demand_tool.invoke({
+//   query: "What is the current market insight in tech industry in india",
+// });
+// console.log(result);
+
+const client = tavily({ apiKey: TAVILY_API_KEY });
+
+export function getMarketInsightsData(
+  query = "What is the current market insight in tech industry in india",
+) {
+  client
+    .search(query, {
+      searchDepth: "advanced",
+      includeFavicon: true,
+      includeUsage: true,
+    })
+    .then((response) => {
+      return response.results || [];
+    });
 }
 
 const current_market_insight = tool(
-  ({ skill }) => {
-    const data = getMarketInsightsData(skill);
-    return JSON.stringify(data, null, 2);
+  async ({ query }) => {
+    const data = await getMarketInsightsData(query);
+    return data;
   },
   {
     name: "current_market_insight",
     description:
       "Find current industry demand, top skills, salary/hiring insights, and career trends for a specific domain or skill.",
     schema: z.object({
-      skill: z
+      query: z
         .string()
-        .describe("Skill or role domain for which to search market insights"),
+        .describe(
+          "Query for which to search current market insight. Skill or role domain for which to search market insights.",
+        ),
     }),
   },
 );
