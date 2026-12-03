@@ -1,7 +1,6 @@
 import { model } from "./agent.js";
 
 // Memory management for current conversations
-
 export class CURRENT_CHAT_MEMEORY {
   constructor() {
     this.CURRENT_CHAT_MEMEORY = [];
@@ -56,5 +55,15 @@ export class CURRENT_CHAT_MEMEORY {
     }
 
     return "SUCCESSFUL";
+  }
+
+  async FETCH_MEMEORY(hystrory, isMessageReset) {
+    if (isMessageReset === true) {
+      const PREV_PROMISES = hystrory
+        ?.slice(-10)
+        ?.map((conv) => this.RECYCLE_MEMORY(conv));
+      await Promise.all(PREV_PROMISES);
+    }
+    return "PREV CHAT RECOVERED";
   }
 }
