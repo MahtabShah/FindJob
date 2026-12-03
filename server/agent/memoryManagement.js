@@ -59,9 +59,7 @@ export class CURRENT_CHAT_MEMEORY {
 
   async FETCH_MEMEORY(hystrory, isMessageReset) {
     if (isMessageReset === true) {
-      const PREV_PROMISES = hystrory
-        ?.slice(-10)
-        ?.map((conv) => this.RECYCLE_MEMORY(conv));
+      const PREV_PROMISES = hystrory?.map((conv) => this.RECYCLE_MEMORY(conv));
       await Promise.all(PREV_PROMISES);
     }
     return "PREV CHAT RECOVERED";
