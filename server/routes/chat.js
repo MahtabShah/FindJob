@@ -12,12 +12,22 @@ dotenv.config();
 
 const router = express.Router();
 const CURRENT_MEMORY = new CURRENT_CHAT_MEMEORY();
+let MESSAGE_RESET = true;
+
+async function FETCH_MEMEORY(hystrory, isMessageReset) {
+  if (isMessageReset === true) {
+    const PREV_PROMISES = hystrory
+      ?.slice(-10)
+      ?.map((conv) => CURRENT_MEMORY.RECYCLE_MEMORY(conv));
+    await Promise.all(PREV_PROMISES);
+  }
+  return "PREV CHAT RECOVERED";
+}
 
 router.post("/chat", async (req, res) => {
   const hystrory = req.body.messages;
-
-  console.log("hystrory : ", hystrory);
-  console.log("MEMORY : ", CURRENT_MEMORY.CURRENT_CHAT_MEMEORY);
+  // console.log("hystrory : ", hystrory);
+  // console.log("MEMORY : ", CURRENT_MEMORY.CURRENT_CHAT_MEMEORY);
 
   const usersCurrentQuery = hystrory.at(-1) || {
     role: "user",
@@ -41,9 +51,11 @@ router.post("/chat", async (req, res) => {
         { recursionLimit: 15 },
       ),
 
+      await FETCH_MEMEORY(hystrory, MESSAGE_RESET),
       await CURRENT_MEMORY.RECYCLE_MEMORY(hystrory.at(-2) || {}),
     ]);
 
+    MESSAGE_RESET = false;
     res.json(response?.structuredResponse);
   } catch (error) {
     console.error(error);
