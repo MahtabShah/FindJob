@@ -10,6 +10,8 @@ import {
   responseFormat,
 } from "../utils/constant.js";
 
+import { CURRENT_CHAT_MEMEORY } from "../agent/memoryManagement.js";
+
 dotenv.config();
 const router = express.Router();
 
@@ -27,26 +29,38 @@ const agent = new createAgent({
   systemPrompt: SYSTEM_INSTRUCTION,
 });
 
+const CURRENT_MEMORY = new CURRENT_CHAT_MEMEORY();
+
 router.post("/", async (req, res) => {
-  // console.log("Hitt.......!", req?.body);
   const hystrory = req.body.messages;
 
-  try {
-    // res.setHeader("Content-Type", "text/event-stream");
-    // res.setHeader("Cache-Control", "no-cache, no-transform");
-    // res.setHeader("Connection", "keep-alive");
+  console.log("hystrory : ", hystrory);
+  console.log("MEMORY : ", CURRENT_MEMORY.CURRENT_CHAT_MEMEORY);
 
-    const response = await agent.invoke(
-      {
-        messages: hystrory.slice(-3) || [
-          {
-            role: "user",
-            content: req.body.query || "Who is you ?",
-          },
-        ],
-      },
-      { recursionLimit: 15 },
-    );
+  const usersCurrentQuery = hystrory.at(-1) || {
+    role: "user",
+    content: req.body.query || "Who is you ?",
+  };
+
+  const updated_question = [
+    {
+      role: "user",
+      content: `This is users current chat memory: ${JSON.stringify(CURRENT_MEMORY.CURRENT_CHAT_MEMEORY)}`,
+    },
+    usersCurrentQuery,
+  ];
+
+  try {
+    const [response, cc] = await Promise.all([
+      await agent.invoke(
+        {
+          messages: updated_question,
+        },
+        { recursionLimit: 15 },
+      ),
+
+      await CURRENT_MEMORY.RECYCLE_MEMORY(hystrory.at(-2) || {}),
+    ]);
 
     res.json(response?.structuredResponse);
   } catch (error) {

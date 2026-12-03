@@ -247,8 +247,8 @@ export const MessageList = ({
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {Array.isArray(msg.blocks) && msg.blocks.length > 0 ? (
-                        msg.blocks.map((block, bIdx) => {
+                      {Array.isArray(msg.content) && msg.content.length > 0 ? (
+                        msg.content.map((block, bIdx) => {
                           if (block.type === "text" && block.text) {
                             return (
                               <MarkdownRenderer

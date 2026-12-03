@@ -3,7 +3,7 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
-import router from "./agent/agent.js";
+import router from "./routes/chat.js";
 import testRouter from "./test/agent_test.js";
 
 const __filename = fileURLToPath(import.meta.url);

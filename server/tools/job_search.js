@@ -49,11 +49,7 @@ const job_search = tool(
     description:
       "Search for job listings requiring specific skills, returning role, company, location, required skills, and apply links.",
     schema: z.object({
-      skill: z
-        .string()
-        .describe(
-          "Skill or job role to search for (e.g., AI/ML, SDE, React, Python)",
-        ),
+      skill: z.string().describe("Skills or job role to search the job"),
     }),
   },
 );

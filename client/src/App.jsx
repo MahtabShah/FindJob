@@ -61,6 +61,8 @@ export default function App() {
 
   const abortControllerRef = useRef(null);
 
+  // console.log(conversations);
+
   useEffect(() => {
     try {
       const compactConversations = conversations.map((conv) => ({
@@ -156,7 +158,7 @@ export default function App() {
 
   const fetchTitleForConversation = useCallback(async (convId, promptText) => {
     try {
-      const res = await fetch(`${API}/api/chat`, {
+      const res = await fetch(`${API}/api/title`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: promptText }),
@@ -182,7 +184,7 @@ export default function App() {
       setIsStreaming(true);
 
       try {
-        const response = await fetch(`${API}/api`, {
+        const response = await fetch(`${API}/api/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
@@ -220,7 +222,7 @@ export default function App() {
             m.id === assistantMessageId
               ? {
                   ...m,
-                  blocks: data.response,
+                  content: data.response,
                 }
               : m,
           ),
