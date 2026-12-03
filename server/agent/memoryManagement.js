@@ -18,6 +18,9 @@ export class CURRENT_CHAT_MEMEORY {
     6. Never invent or assume details.
     7. Update outdated information with newer decisions.
 
+    STRICT:
+    - Preserves user's messages as it is, only remove unecessory things or Remove repetition, greetings, and irrelevant information. 
+
     Output only concise plain text. Minimize tokens without losing essential context.`;
   }
 
