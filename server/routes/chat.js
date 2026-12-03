@@ -5,9 +5,6 @@ import { fileURLToPath } from "url";
 import { CURRENT_CHAT_MEMEORY } from "../agent/memoryManagement.js";
 import { agent } from "../agent/agent.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config();
 
 const router = express.Router();
