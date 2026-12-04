@@ -191,8 +191,10 @@ export default function App() {
           body: JSON.stringify({
             customInstructions,
             query: inputValue,
+            targetConvId,
             messages: historyForApi.map((m) => ({
               role: m.role,
+
               content: m.content,
               attachments: m.attachments?.map((a) => ({
                 name: a.name,

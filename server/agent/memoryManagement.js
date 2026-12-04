@@ -1,9 +1,18 @@
 import { model } from "./agent.js";
+import { readFile, writeFile } from "node:fs/promises";
+
+const defaultHystory = [
+  {
+    role: "system",
+    content:
+      "Its first message, so no memmory saved yet, reply users query normally",
+  },
+];
 
 // Memory management for current conversations
 export class CURRENT_CHAT_MEMEORY {
   constructor() {
-    this.CURRENT_CHAT_MEMEORY = [];
+    this.CURRENT_CHAT_MEMEORY = defaultHystory;
     this.INSTRUCTION = `You are a Conversation Memory Manager. Summarize conversation history into minimal context for an LLM.
 
     Rules:
@@ -37,11 +46,11 @@ export class CURRENT_CHAT_MEMEORY {
     return SUMMRIZED;
   }
 
-  async RECYCLE_MEMORY(CurrMessage) {
+  async RECYCLE_MEMORY(CurrMessage, targetConvId) {
     const MEMORY_LEN = this.CURRENT_CHAT_MEMEORY?.length || 0;
+    const fileName = targetConvId + "chat.json";
 
     if (MEMORY_LEN > 0 && MEMORY_LEN % 6 == 0) {
-      // console.log("NOW SUMMERIZING THE CHAT--------------------------\n\n");
       const SUMMRIZED = await this.SHORT_TERM_MEMORY_MANAGE();
       this.CURRENT_CHAT_MEMEORY?.splice(-6);
       this.CURRENT_CHAT_MEMEORY.push(SUMMRIZED);
@@ -54,14 +63,22 @@ export class CURRENT_CHAT_MEMEORY {
       });
     }
 
+    await writeFile(
+      fileName,
+      JSON.stringify(this.CURRENT_CHAT_MEMEORY),
+      "utf8",
+    );
     return "SUCCESSFUL";
   }
 
-  async FETCH_MEMEORY(hystrory, isMessageReset) {
-    if (isMessageReset === true) {
-      const PREV_PROMISES = hystrory?.map((conv) => this.RECYCLE_MEMORY(conv));
-      await Promise.all(PREV_PROMISES);
+  async LOAD_CURRENT_CONVERATION(targetConvId) {
+    const fileName = targetConvId + "chat.json";
+    try {
+      const result = await readFile(fileName, "utf8");
+      this.CURRENT_CHAT_MEMEORY = JSON.parse(result);
+    } catch (error) {
+      console.log("Error during LOAD_CURRENT_CONVERATION");
+      console.error(error);
     }
-    return "PREV CHAT RECOVERED";
   }
 }

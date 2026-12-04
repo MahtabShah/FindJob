@@ -4,6 +4,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { CURRENT_CHAT_MEMEORY } from "../agent/memoryManagement.js";
 import { agent } from "../agent/agent.js";
+import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,44 +14,57 @@ dotenv.config();
 
 const router = express.Router();
 const CURRENT_MEMORY = new CURRENT_CHAT_MEMEORY();
-let MESSAGE_RESET = true;
 
 router.post("/chat", async (req, res) => {
-  const hystrory = req.body.messages;
-  // console.log("hystrory : ", hystrory);
-  // console.log("MEMORY : ", CURRENT_MEMORY.CURRENT_CHAT_MEMEORY);
+  const { targetConvId, messages } = req.body;
 
-  const usersCurrentQuery = hystrory.at(-1) || {
-    role: "user",
-    content: req.body.query || "Who is you ?",
-  };
+  // Load the chat hystory:
+
+  const isExist = existsSync(targetConvId + "chat.json");
+  if (isExist) {
+    await CURRENT_MEMORY.LOAD_CURRENT_CONVERATION(targetConvId);
+  }
+
+  // console.log(targetConvId);
+  // console.log(CURRENT_MEMORY.CURRENT_CHAT_MEMEORY);
 
   const updated_question = [
     {
-      role: "user",
-      content: `This is users current chat memory: ${JSON.stringify(CURRENT_MEMORY.CURRENT_CHAT_MEMEORY)}`,
+      role: "system",
+      content: `This is users current chat hystory: ${JSON.stringify(CURRENT_MEMORY.CURRENT_CHAT_MEMEORY)}`,
     },
-    usersCurrentQuery,
+    messages.at(-1) || {
+      role: "user",
+      content: req.body.query || "Who is you ?",
+    },
   ];
 
-  if (MESSAGE_RESET) {
-    await CURRENT_MEMORY.FETCH_MEMEORY(hystrory, MESSAGE_RESET);
-  }
+  console.log(updated_question);
 
   try {
-    const [response, ...rest] = await Promise.all([
-      await agent.invoke(
-        {
-          messages: updated_question,
-        },
-        { recursionLimit: 15 },
-      ),
+    const response = await agent.invoke(
+      {
+        messages: updated_question,
+      },
+      { recursionLimit: 15 },
+    );
 
-      await CURRENT_MEMORY.RECYCLE_MEMORY(hystrory.at(-2) || {}),
+    const result = response?.structuredResponse;
+    res.json(result);
+
+    if (!isExist) {
+      await writeFile(targetConvId + "chat.json", JSON.stringify([]), "utf8");
+    }
+
+    await Promise.all([
+      await CURRENT_MEMORY.RECYCLE_MEMORY(messages.at(-1), targetConvId),
+      await CURRENT_MEMORY.RECYCLE_MEMORY(
+        { role: "assistant", content: result },
+        targetConvId,
+      ),
     ]);
 
-    MESSAGE_RESET = false;
-    res.json(response?.structuredResponse);
+    //
   } catch (error) {
     console.error(error);
 

@@ -158,6 +158,7 @@ export const JOB_CATALOG = [
 
 export const SYSTEM_INSTRUCTION = `
 You are CareerMAP, an AI Career Mapping and Technical Mentoring Assistant.
+Try to response in minimal word, so that we can save token.
 
 ### Rules
 - Respond professionally, clearly, and concisely.
